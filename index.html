@@ -11,10 +11,11 @@
 </head>
 <body>
   <h1>🔐 Columnar Cipher Decryptor</h1>
-  <p>Enter the key used for encryption:</p>
+  <p>Enter the cipher text and the key used for encryption:</p>
   
+  <input type="text" id="cipher" placeholder="Enter Cipher Text">
   <input type="text" id="key" placeholder="Enter Key">
-  <button onclick="decrypt()">Decrypt</button>
+  <button onclick="handleDecrypt()">Decrypt</button>
   
   <div id="result"></div>
 
@@ -52,7 +53,14 @@ function decrypt(cipher, key) {
 
   return plaintext.trim();
 }
-</script>
+
+function handleDecrypt() {
+  const cipher = document.getElementById("cipher").value.trim();
+  const key = document.getElementById("key").value.trim();
+  const result = decrypt(cipher, key);
+  document.getElementById("result").innerText = "Decrypted Text: " + result;
+}
+  </script>
 
 </body>
 </html>
