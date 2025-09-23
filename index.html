@@ -19,38 +19,40 @@
   <div id="result"></div>
 
   <script>
-    // Read cipher from query param
-    const urlParams = new URLSearchParams(window.location.search);
-    const cipher = urlParams.get('cipher');
+function columnarDecrypt(cipher, key) {
+  if (!cipher || !key) return "Missing cipher or key!";
 
-    function columnarDecrypt(cipher, key) {
-      if (!cipher || !key) return "Missing cipher or key!";
-      
-      const rows = Math.floor(cipher.length / key.length);
-      let m = {};
-      let start = 0;
+  const cols = key.length;
+  const rows = Math.ceil(cipher.length / cols);
 
-      [...key].sort().forEach(k => {
-        m[k] = cipher.slice(start, start + rows).split('');
-        start += rows;
-      });
+  // Step 1: Split cipher into columns according to sorted key
+  let sortedKey = [...key].slice().sort();
+  let colLength = Math.floor(cipher.length / cols);
+  let extra = cipher.length % cols;
 
-      let ordered = [...key].map(k => m[k]);
-      let plaintext = '';
+  let m = {};
+  let start = 0;
+  for (let k of sortedKey) {
+    let length = colLength + (extra > 0 ? 1 : 0);
+    m[k] = cipher.slice(start, start + length).split('');
+    start += length;
+    extra--;
+  }
 
-      for (let i = 0; i < rows; i++) {
-        for (let col of ordered) {
-          plaintext += col[i];
-        }
-      }
-      return plaintext.trim();
+  // Step 2: Rearrange into original key order
+  let orderedCols = [...key].map(k => m[k]);
+
+  // Step 3: Read row-wise
+  let plaintext = '';
+  for (let i = 0; i < rows; i++) {
+    for (let col of orderedCols) {
+      if (col[i]) plaintext += col[i];
     }
+  }
 
-    function decrypt() {
-      const key = document.getElementById("key").value;
-      const result = columnarDecrypt(cipher, key);
-      document.getElementById("result").innerText = "Plaintext: " + result;
-    }
-  </script>
+  return plaintext.trim();
+}
+</script>
+
 </body>
 </html>
