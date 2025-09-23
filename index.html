@@ -12,10 +12,10 @@
 </head>
 <body>
   <h1>🔐 Columnar Cipher Decryptor</h1>
-  <p>Enter the cipher text and the key used for encryption:</p>
+  <p>Enter the cipher text and the numeric key used for encryption:</p>
   
   <textarea id="cipher" rows="4" placeholder="Enter Cipher Text"></textarea><br>
-  <input type="text" id="key" placeholder="Enter Key">
+  <input type="text" id="key" placeholder="Enter Numeric Key (e.g. 3142)">
   <button onclick="handleDecrypt()">Decrypt</button>
   
   <div id="result"></div>
@@ -24,42 +24,37 @@
     function decrypt(cipher, key) {
       if (!cipher || !key) return "Missing cipher or key!";
 
-      const L = cipher.length;
       const cols = key.length;
-      const rows = Math.ceil(L / cols);
+      const rows = Math.ceil(cipher.length / cols);
 
-      // column lengths
-      const fullRows = Math.floor(L / cols);
-      const remainder = L % cols;
-      const colLengths = Array.from({ length: cols }, (_, j) =>
-        fullRows + (j < remainder ? 1 : 0)
-      );
+      // How many characters in each column
+      const baseLen = Math.floor(cipher.length / cols);
+      let extra = cipher.length % cols;
 
-      // sort indices by key character, then by index (to handle duplicates)
-      const indexedKey = Array.from(key).map((ch, i) => [i, ch]);
-      const sortedIndices = indexedKey.sort((a, b) => {
-        if (a[1] < b[1]) return -1;
-        if (a[1] > b[1]) return 1;
-        return a[0] - b[0];
-      });
+      const colLengths = Array(cols).fill(baseLen).map((len, i) => len + (extra-- > 0 ? 1 : 0));
 
-      // fill columns based on sorted order
-      const columns = new Array(cols);
+      // Map key digits to original column positions
+      // Example key "3142" → pairs: [[0,'3'], [1,'1'], [2,'4'], [3,'2']]
+      let keyPairs = [...key].map((ch, i) => [i, ch]);
+
+      // Sort pairs by digit (string compare is fine since digits)
+      keyPairs.sort((a, b) => a[1].localeCompare(b[1]));
+
+      // Fill columns based on sorted key order
+      let columns = new Array(cols);
       let start = 0;
-      for (let k = 0; k < sortedIndices.length; k++) {
-        const originalIndex = sortedIndices[k][0];
-        const len = colLengths[originalIndex];
+      for (let k = 0; k < keyPairs.length; k++) {
+        let originalIndex = keyPairs[k][0];
+        let len = colLengths[originalIndex];
         columns[originalIndex] = cipher.slice(start, start + len).split('');
         start += len;
       }
 
-      // read plaintext row-wise
+      // Read row-wise to reconstruct plaintext
       let plaintext = '';
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          if (columns[c][r] !== undefined) {
-            plaintext += columns[c][r];
-          }
+          if (columns[c][r]) plaintext += columns[c][r];
         }
       }
 
@@ -67,7 +62,7 @@
     }
 
     function handleDecrypt() {
-      const cipher = document.getElementById("cipher").value.replace(/\n/g, '');
+      const cipher = document.getElementById("cipher").value.trim();
       const key = document.getElementById("key").value.trim();
       const result = decrypt(cipher, key);
       document.getElementById("result").innerText = "Decrypted Text: " + result;
