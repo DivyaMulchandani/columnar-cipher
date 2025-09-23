@@ -5,62 +5,73 @@
   <title>Columnar Cipher Decryptor</title>
   <style>
     body { font-family: Arial, sans-serif; text-align: center; padding: 40px; }
-    input, button { margin: 10px; padding: 10px; font-size: 16px; }
+    input, textarea, button { margin: 10px; padding: 10px; font-size: 16px; }
     #result { margin-top: 20px; font-weight: bold; color: green; }
+    textarea { width: 90%; max-width: 600px; }
   </style>
 </head>
 <body>
   <h1>🔐 Columnar Cipher Decryptor</h1>
   <p>Enter the cipher text and the key used for encryption:</p>
   
-  <input type="text" id="cipher" placeholder="Enter Cipher Text">
+  <textarea id="cipher" rows="4" placeholder="Enter Cipher Text"></textarea><br>
   <input type="text" id="key" placeholder="Enter Key">
   <button onclick="handleDecrypt()">Decrypt</button>
   
   <div id="result"></div>
 
   <script>
-function decrypt(cipher, key) {
-  if (!cipher || !key) return "Missing cipher or key!";
+    function decrypt(cipher, key) {
+      if (!cipher || !key) return "Missing cipher or key!";
 
-  const cols = key.length;
-  const rows = Math.ceil(cipher.length / cols);
+      const L = cipher.length;
+      const cols = key.length;
+      const rows = Math.ceil(L / cols);
 
-  // Step 1: Split cipher into columns according to sorted key
-  let sortedKey = [...key].slice().sort();
-  let colLength = Math.floor(cipher.length / cols);
-  let extra = cipher.length % cols;
+      // column lengths
+      const fullRows = Math.floor(L / cols);
+      const remainder = L % cols;
+      const colLengths = Array.from({ length: cols }, (_, j) =>
+        fullRows + (j < remainder ? 1 : 0)
+      );
 
-  let m = {};
-  let start = 0;
-  for (let k of sortedKey) {
-    let length = colLength + (extra > 0 ? 1 : 0);
-    m[k] = cipher.slice(start, start + length).split('');
-    start += length;
-    extra--;
-  }
+      // sort indices by key character, then by index (to handle duplicates)
+      const indexedKey = Array.from(key).map((ch, i) => [i, ch]);
+      const sortedIndices = indexedKey.sort((a, b) => {
+        if (a[1] < b[1]) return -1;
+        if (a[1] > b[1]) return 1;
+        return a[0] - b[0];
+      });
 
-  // Step 2: Rearrange into original key order
-  let orderedCols = [...key].map(k => m[k]);
+      // fill columns based on sorted order
+      const columns = new Array(cols);
+      let start = 0;
+      for (let k = 0; k < sortedIndices.length; k++) {
+        const originalIndex = sortedIndices[k][0];
+        const len = colLengths[originalIndex];
+        columns[originalIndex] = cipher.slice(start, start + len).split('');
+        start += len;
+      }
 
-  // Step 3: Read row-wise
-  let plaintext = '';
-  for (let i = 0; i < rows; i++) {
-    for (let col of orderedCols) {
-      if (col[i]) plaintext += col[i];
+      // read plaintext row-wise
+      let plaintext = '';
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (columns[c][r] !== undefined) {
+            plaintext += columns[c][r];
+          }
+        }
+      }
+
+      return plaintext;
     }
-  }
 
-  return plaintext.trim();
-}
-
-function handleDecrypt() {
-  const cipher = document.getElementById("cipher").value.trim();
-  const key = document.getElementById("key").value.trim();
-  const result = decrypt(cipher, key);
-  document.getElementById("result").innerText = "Decrypted Text: " + result;
-}
+    function handleDecrypt() {
+      const cipher = document.getElementById("cipher").value.replace(/\n/g, '');
+      const key = document.getElementById("key").value.trim();
+      const result = decrypt(cipher, key);
+      document.getElementById("result").innerText = "Decrypted Text: " + result;
+    }
   </script>
-
 </body>
 </html>
