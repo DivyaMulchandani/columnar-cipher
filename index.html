@@ -5,42 +5,42 @@
   <title>Columnar Cipher Decryptor</title>
   <style>
     body { font-family: Arial, sans-serif; text-align: center; padding: 40px; }
-    input, textarea, button { margin: 10px; padding: 10px; font-size: 16px; }
+    input, button { margin: 10px; padding: 10px; font-size: 16px; }
     #result { margin-top: 20px; font-weight: bold; color: green; }
-    textarea { width: 90%; max-width: 600px; }
   </style>
 </head>
 <body>
   <h1>🔐 Columnar Cipher Decryptor</h1>
-  <p>Enter the cipher text and the numeric key used for encryption:</p>
+  <p>Key (numeric permutation, e.g. 3142):</p>
   
-  <textarea id="cipher" rows="4" placeholder="Enter Cipher Text"></textarea><br>
-  <input type="text" id="key" placeholder="Enter Numeric Key (e.g. 3142)">
+  <input type="text" id="key" placeholder="Enter Key">
   <button onclick="handleDecrypt()">Decrypt</button>
   
   <div id="result"></div>
 
   <script>
+    // get ?cipher=... from URL
+    function getCipherFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      return params.get("cipher") || "";
+    }
+
     function decrypt(cipher, key) {
       if (!cipher || !key) return "Missing cipher or key!";
 
       const cols = key.length;
       const rows = Math.ceil(cipher.length / cols);
 
-      // How many characters in each column
+      // calculate column lengths
       const baseLen = Math.floor(cipher.length / cols);
       let extra = cipher.length % cols;
-
       const colLengths = Array(cols).fill(baseLen).map((len, i) => len + (extra-- > 0 ? 1 : 0));
 
-      // Map key digits to original column positions
-      // Example key "3142" → pairs: [[0,'3'], [1,'1'], [2,'4'], [3,'2']]
+      // map digits to original positions
       let keyPairs = [...key].map((ch, i) => [i, ch]);
-
-      // Sort pairs by digit (string compare is fine since digits)
       keyPairs.sort((a, b) => a[1].localeCompare(b[1]));
 
-      // Fill columns based on sorted key order
+      // fill columns
       let columns = new Array(cols);
       let start = 0;
       for (let k = 0; k < keyPairs.length; k++) {
@@ -50,7 +50,7 @@
         start += len;
       }
 
-      // Read row-wise to reconstruct plaintext
+      // read row-wise
       let plaintext = '';
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
@@ -58,15 +58,23 @@
         }
       }
 
-      return plaintext;
+      return plaintext.trim(); // trim padding spaces
     }
 
     function handleDecrypt() {
-      const cipher = document.getElementById("cipher").value.trim();
+      const cipher = getCipherFromUrl();
       const key = document.getElementById("key").value.trim();
       const result = decrypt(cipher, key);
       document.getElementById("result").innerText = "Decrypted Text: " + result;
     }
+
+    // Show cipher text from URL on page load (optional, just for confirmation)
+    window.onload = () => {
+      const cipher = getCipherFromUrl();
+      if (cipher) {
+        document.getElementById("result").innerText = "Cipher from URL: " + cipher;
+      }
+    };
   </script>
 </body>
 </html>
